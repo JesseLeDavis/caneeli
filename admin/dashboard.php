@@ -223,7 +223,7 @@ require __DIR__ . '/layout-top.php';
                         <span><b data-m><?php echo $dm; ?></b>min</span>
                     </div>
                 <?php else: ?>
-                    <p class="dash-drop__when">Live in the shop. The home page countdown comes down <?php echo date('M j', series_release_ts() + SERIES_BAR_DAYS_AFTER * 86400); ?>.</p>
+                    <p class="dash-drop__when">Live in the shop. This card comes down <?php echo date('M j', series_release_ts() + SERIES_BAR_DAYS_AFTER * 86400); ?>.</p>
                 <?php endif; ?>
                 <a class="dash-drop__list" href="/admin/email-signups.php"><strong><?php echo number_format($signups); ?></strong> on the mailing list<?php echo $signups_7d ? ', +' . $signups_7d . ' this week' : ''; ?></a>
             </section>

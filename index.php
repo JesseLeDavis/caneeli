@@ -18,7 +18,6 @@ $structuredData = [
 include 'includes/header.php';
 include 'includes/db.php';
 require_once 'includes/product_card.php';
-require_once 'includes/series_drop.php';
 
 // Pieces you can buy right now: featured first, then the newest. Sold pieces
 // stay in the shop but don't take up this shelf.
@@ -32,31 +31,9 @@ $featured = $stmt->fetchAll();
 <!-- Hero -->
 <section class="hero home-hero">
     <div class="container">
-        <?php $dropState = series_state(); ?>
         <div class="home-hero__copy">
-            <?php if ($dropState !== 'over'): [$dd, $dh, $dm, $ds] = series_time_left(); ?>
-                <?php /* New series countdown while the release window is open
-                         (includes/series_drop.php); the usual headline returns after. */ ?>
-                <div class="hero-drop <?php echo $dropState === 'live' ? 'is-live' : ''; ?>" id="new-series"
-                     data-drop-release="<?php echo series_release_ts() * 1000; ?>">
-                    <p class="hero-drop__kicker"><?php echo $dropState === 'live' ? 'New series, out now' : 'New series, dropping ' . htmlspecialchars(series_release_label()); ?></p>
-                    <h1 class="large_title hero-drop__title"><?php echo htmlspecialchars(SERIES_NAME); ?></h1>
-                    <p class="hero-drop__tagline"><?php echo htmlspecialchars(SERIES_TAGLINE); ?></p>
-                    <?php if ($dropState === 'soon'): ?>
-                    <div class="hero-drop__clock" role="timer" aria-label="Time until release">
-                        <?php foreach ([['d', $dd, 'Days'], ['h', $dh, 'Hours'], ['m', $dm, 'Minutes'], ['s', $ds, 'Seconds']] as [$k, $v, $label]): ?>
-                            <div class="hero-drop__unit">
-                                <span class="hero-drop__num" data-drop-<?php echo $k; ?>><?php echo str_pad((string) $v, 2, '0', STR_PAD_LEFT); ?></span>
-                                <span class="hero-drop__label"><?php echo $label; ?></span>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php endif; ?>
-                </div>
-            <?php else: ?>
-                <h1 class="large_title">Make a space<br class="home-hero__br"> that's actually<br class="home-hero__br"> yours</h1>
-                <p class="home-hero__lede">Handmade pieces that turn "fine, I guess" into "wait, I love it here."</p>
-            <?php endif; ?>
+            <h1 class="large_title">Give your space<br class="home-hero__br"> a little character</h1>
+            <p class="home-hero__lede">Handmade pieces that turn "fine, I guess" into "wait, I love it here."</p>
             <div class="button-container">
                 <a href="/pages/shop/" class="btn red-button">Shop the collection</a>
                 <a href="/pages/contact.php" class="btn">Commission a piece</a>
