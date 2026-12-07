@@ -116,3 +116,27 @@ document.addEventListener('DOMContentLoaded', function() {
     timer = setInterval(tick, 1000);
 })();
 
+
+// WebMCP: tools an AI agent running in the visitor's browser can call.
+// Read-only: returns the same Markdown summary as /llms.txt (key pages and
+// every piece with its price and availability). The contact form registers
+// itself declaratively (toolname on the <form> in pages/contact.php).
+(function() {
+    const mc = navigator.modelContext;
+    if (!mc || typeof mc.registerTool !== 'function') return;
+    try {
+        mc.registerTool({
+            name: 'get_caneeli_catalog',
+            description: 'List the pieces Caneeli Designs has in its shop (stained glass lamps, ceramic lighting, salmon series) with prices in USD, availability and links, plus the key pages of the site (shop, about, contact/commissions, shipping and terms). Returns Markdown.',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { readOnlyHint: true },
+            async execute() {
+                const res = await fetch('/llms.txt', { headers: { Accept: 'text/plain' } });
+                if (!res.ok) throw new Error('Catalog unavailable (HTTP ' + res.status + ')');
+                return { content: [{ type: 'text', text: await res.text() }] };
+            }
+        });
+    } catch (e) {
+        // Already registered (bfcache restore) or an older API shape: skip.
+    }
+})();

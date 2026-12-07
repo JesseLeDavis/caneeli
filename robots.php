@@ -9,6 +9,9 @@ header('Content-Type: text/plain; charset=utf-8');
 // which Google can only see if it's allowed to fetch the page.
 $base = rtrim(SITE_URL, '/');
 echo "User-agent: *\n";
+// contentsignals.org: fine to index for search and to quote/link in AI
+// answers (ai-input); not fine to use as AI training data.
+echo "Content-Signal: search=yes, ai-input=yes, ai-train=no\n";
 foreach (['/admin/', '/checkout', '/quote-checkout', '/webhook', '/coming-soon-signup'] as $path) {
     echo "Disallow: $path\n";
 }

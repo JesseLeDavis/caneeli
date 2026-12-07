@@ -58,3 +58,23 @@ function asset(string $path): string {
     $file = __DIR__ . '/../' . $path;
     return '/' . $path . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
+
+/**
+ * True when the request's Accept header ranks text/markdown above text/html
+ * (AI agents asking for a Markdown copy of the page). Browsers never send
+ * text/markdown, so they always get HTML.
+ */
+function prefers_markdown(): bool {
+    $q = ['text/markdown' => 0.0, 'text/html' => 0.0];
+    foreach (explode(',', $_SERVER['HTTP_ACCEPT'] ?? '') as $part) {
+        $bits = array_map('trim', explode(';', $part));
+        $type = strtolower(array_shift($bits));
+        if (!isset($q[$type])) continue;
+        $weight = 1.0;
+        foreach ($bits as $b) {
+            if (preg_match('/^q=([0-9.]+)$/i', $b, $m)) $weight = (float) $m[1];
+        }
+        $q[$type] = max($q[$type], $weight);
+    }
+    return $q['text/markdown'] > 0 && $q['text/markdown'] >= $q['text/html'];
+}

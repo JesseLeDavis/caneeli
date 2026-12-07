@@ -14,6 +14,10 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     session_start();
 }
+// RFC 8288: points AI agents at the site's plain-Markdown summary.
+if (!headers_sent()) {
+    header('Link: </llms.txt>; rel="describedby"; type="text/plain"', false);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

@@ -15,6 +15,7 @@ if (preg_match('#^/(config|includes|database|vendor|design|dev|node_modules)(/|$
 
 if ($path === '/robots.txt')  { require $root . '/robots.php';  return true; }
 if ($path === '/sitemap.xml') { require $root . '/sitemap.php'; return true; }
+if ($path === '/llms.txt')    { require $root . '/llms.php';    return true; }
 
 $file = $root . $path;
 

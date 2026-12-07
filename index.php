@@ -4,18 +4,21 @@ if (time() < strtotime('2026-05-01 18:00:00 America/Los_Angeles')) {
     exit;
 }
 require_once __DIR__ . '/config/config.php'; // SITE_URL, used below before header.php loads it
-$pageTitle = "Home";
-$fullTitle = 'Caneeli Designs | Handmade Stained Glass Lamps & Ceramic Lighting';
-// Lets Google show the brand name and logo for the site.
-$structuredData = [
-    '@context' => 'https://schema.org',
-    '@type'    => 'Organization',
-    'name'     => 'Caneeli Designs',
-    'url'      => rtrim(SITE_URL, '/') . '/',
-    'logo'     => rtrim(SITE_URL, '/') . '/assets/images/favicon-512.png',
-    'sameAs'   => ['https://www.instagram.com/caneelidesigns/', 'https://www.tiktok.com/@caneeli.designs'],
-];
-include 'includes/header.php';
+require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/seo.php';
+
+// AI agents that ask for Markdown get the same summary as /llms.txt instead
+// of the HTML page. Safe behind Hostinger's CDN: pages are sent no-store, and
+// Vary tells any other cache the two versions differ.
+header('Vary: Accept', false);
+if (prefers_markdown()) {
+    require_once __DIR__ . '/includes/llms.php';
+    header('Content-Type: text/markdown; charset=utf-8');
+    echo llms_markdown();
+    exit;
+}
+header('Link: </>; rel="alternate"; type="text/markdown"', false);
+
 include 'includes/db.php';
 require_once 'includes/product_card.php';
 
@@ -26,6 +29,66 @@ $stmt = getDB()->query("SELECT * FROM products
     ORDER BY featured DESC, updated_at DESC
     LIMIT 8");
 $featured = $stmt->fetchAll();
+
+$pageTitle = "Home";
+$fullTitle = 'Caneeli Designs | Handmade Stained Glass Lamps & Ceramic Lighting';
+// Tells search engines and AI agents who the business is (name, logo,
+// profiles, how to get in touch), what the site is, and what's on the shelf
+// with prices. Product pages carry the full Product/Offer details.
+$siteUrl = rtrim(SITE_URL, '/');
+$structuredData = [
+    '@context' => 'https://schema.org',
+    '@graph'   => [
+        [
+            '@type'        => 'Organization',
+            '@id'          => $siteUrl . '/#organization',
+            'name'         => 'Caneeli Designs',
+            'url'          => $siteUrl . '/',
+            'logo'         => $siteUrl . '/assets/images/favicon-512.png',
+            'description'  => 'Handmade stained glass lamps, hand-sculpted ceramic lighting and the salmon series, made by Annie in her Oregon studio. Custom commissions welcome.',
+            'founder'      => ['@type' => 'Person', 'name' => 'Annie'],
+            'address'      => ['@type' => 'PostalAddress', 'addressRegion' => 'OR', 'addressCountry' => 'US'],
+            'areaServed'   => 'US',
+            'contactPoint' => [
+                '@type'             => 'ContactPoint',
+                'contactType'       => 'customer service',
+                'url'               => $siteUrl . '/pages/contact',
+                'availableLanguage' => 'English',
+            ],
+            'sameAs'       => ['https://www.instagram.com/caneelidesigns/', 'https://www.tiktok.com/@caneeli.designs'],
+        ],
+        [
+            '@type'     => 'WebSite',
+            '@id'       => $siteUrl . '/#website',
+            'name'      => 'Caneeli Designs',
+            'url'       => $siteUrl . '/',
+            'publisher' => ['@id' => $siteUrl . '/#organization'],
+        ],
+    ],
+];
+if ($featured) {
+    $structuredData['@graph'][] = [
+        '@type'           => 'ItemList',
+        'name'            => 'Hot off the shelf',
+        'itemListElement' => array_map(fn($p, $i) => [
+            '@type'    => 'ListItem',
+            'position' => $i + 1,
+            'item'     => [
+                '@type'  => 'Product',
+                'name'   => $p['name'],
+                'url'    => $siteUrl . '/pages/shop/product?id=' . (int) $p['id'],
+                'brand'  => ['@id' => $siteUrl . '/#organization'],
+                'offers' => [
+                    '@type'         => 'Offer',
+                    'price'         => number_format((float) $p['price'], 2, '.', ''),
+                    'priceCurrency' => 'USD',
+                    'availability'  => 'https://schema.org/InStock',
+                ],
+            ] + (!empty($p['image_path']) ? ['image' => seo_url($p['image_path'])] : []),
+        ], $featured, array_keys($featured)),
+    ];
+}
+include 'includes/header.php';
 ?>
 
 <!-- Hero -->

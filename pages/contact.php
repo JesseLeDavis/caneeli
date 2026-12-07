@@ -91,27 +91,31 @@ $topicValue = $_SERVER['REQUEST_METHOD'] === 'POST'
             </ol>
         </section>
     </div>
-    <form class="contact-form" action="" method="POST">
+    <?php /* WebMCP: lets an in-browser AI agent fill this form for the visitor.
+         No toolautosubmit, so the visitor still presses Send themselves. */ ?>
+    <form class="contact-form" action="" method="POST"
+          toolname="contact_caneeli"
+          tooldescription="Send Annie at Caneeli Designs a message: a question about a piece, an order, or a request for a custom commission (describe the idea, colors, size, timeline and budget). She replies by email, usually within a day or two.">
         <?php if ($contactStatus): ?>
             <p class="contact-status contact-status--<?= htmlspecialchars($contactStatus['type']) ?>">
                 <?= htmlspecialchars($contactStatus['text']) ?>
             </p>
         <?php endif; ?>
         <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
-            <label>Leave this empty<input type="text" name="<?= CONTACT_HONEYPOT_FIELD ?>" tabindex="-1" autocomplete="off"></label>
+            <label>Leave this empty<input type="text" name="<?= CONTACT_HONEYPOT_FIELD ?>" toolparamdescription="Must stay empty." tabindex="-1" autocomplete="off"></label>
         </div>
         <input type="hidden" name="<?= CONTACT_TIME_FIELD ?>" value="<?= time() ?>">
         <label class="contact-field">
             <span>Your name</span>
-            <input type="text" name="name" required maxlength="<?= CONTACT_MAX_NAME ?>" autocomplete="name" value="<?= $keep('name') ?>">
+            <input type="text" name="name" toolparamdescription="The sender's name." required maxlength="<?= CONTACT_MAX_NAME ?>" autocomplete="name" value="<?= $keep('name') ?>">
         </label>
         <label class="contact-field">
             <span>Email</span>
-            <input type="email" name="email" required maxlength="255" autocomplete="email" value="<?= $keep('email') ?>">
+            <input type="email" name="email" toolparamdescription="The sender's email address, where Annie will reply." required maxlength="255" autocomplete="email" value="<?= $keep('email') ?>">
         </label>
         <label class="contact-field">
             <span>What's this about? <em class="contact-field__optional">(optional)</em></span>
-            <select name="topic">
+            <select name="topic" toolparamdescription="Optional: what the message is about.">
                 <option value="">Choose one</option>
                 <?php foreach (CONTACT_TOPICS as $value => $label): ?>
                     <option value="<?= $value ?>"<?= $topicValue === $value ? ' selected' : '' ?>><?= htmlspecialchars($label) ?></option>
@@ -120,7 +124,7 @@ $topicValue = $_SERVER['REQUEST_METHOD'] === 'POST'
         </label>
         <label class="contact-field">
             <span>What are you thinking?</span>
-            <textarea name="message" required maxlength="<?= CONTACT_MAX_MESSAGE ?>" placeholder="A lamp for my reading corner, blues and greens…"><?= $messageValue ?></textarea>
+            <textarea name="message" toolparamdescription="The message. For a commission: what it is, colors, size, timeline and budget." required maxlength="<?= CONTACT_MAX_MESSAGE ?>" placeholder="A lamp for my reading corner, blues and greens…"><?= $messageValue ?></textarea>
         </label>
         <button type="submit" class="btn red-button">Send message</button>
     </form>

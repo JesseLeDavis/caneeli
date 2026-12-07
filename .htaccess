@@ -71,6 +71,7 @@ Options -Indexes
 # ── robots.txt / sitemap.xml are generated (they need SITE_URL) ──────
 RewriteRule ^robots\.txt$  robots.php  [L]
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^llms\.txt$    llms.php    [L]
 
 # ── Redirect .php URLs to clean versions (external redirect) ──────────
 # Skip directory index files (index.php should stay as-is)
