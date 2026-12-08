@@ -13,6 +13,34 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 
 /**
+ * Plain-text version of an HTML email, for the text part every email carries.
+ * Keeps line and paragraph breaks and link addresses, and drops the <head>
+ * (CSS and title) and the hidden preheader, which strip_tags() alone would
+ * leave in. Spam filters compare the two parts, so they should read alike.
+ */
+function html_to_text($html)
+{
+    $t = preg_replace('#<head\b.*?</head>#is', '', (string) $html);
+    $t = preg_replace('#<(style|script)\b.*?</\1>#is', '', $t);
+    $t = preg_replace('#<div[^>]*display:\s*none[^>]*>.*?</div>#is', '', $t);
+    // Links whose text isn't already the address: "text (url)".
+    $t = preg_replace_callback('#<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', function ($m) {
+        $text = trim(strip_tags($m[2]));
+        $href = html_entity_decode($m[1], ENT_QUOTES, 'UTF-8');
+        if ($text === '') return '';
+        return stripos($href, 'mailto:') === 0 || stripos($href, preg_replace('#^https?://#', '', $text)) !== false
+            ? $text
+            : "$text ($href)";
+    }, $t);
+    $t = preg_replace('#<br\s*/?>#i', "\n", $t);
+    $t = preg_replace('#</(p|div|h[1-6]|tr|li|table|blockquote)>#i', "\n\n", $t);
+    $t = html_entity_decode(strip_tags($t), ENT_QUOTES, 'UTF-8');
+    $t = str_replace("\xC2\xA0", ' ', $t);
+    $lines = array_map(fn ($l) => trim(preg_replace('/[ \t]+/', ' ', $l)), explode("\n", $t));
+    return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)));
+}
+
+/**
  * Send a single HTML email.
  *
  * @param string      $toEmail Recipient address
@@ -74,9 +102,7 @@ function send_mail($toEmail, $toName, $subject, $html, $altText = '', $bcc = nul
         $mail->isHTML(true);
         $mail->Subject = $subject;
         $mail->Body    = $html;
-        $mail->AltBody = $altText !== ''
-            ? $altText
-            : trim(preg_replace('/\s+/', ' ', strip_tags($html)));
+        $mail->AltBody = $altText !== '' ? $altText : html_to_text($html);
 
         $mail->send();
         return true;

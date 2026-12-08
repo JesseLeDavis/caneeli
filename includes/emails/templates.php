@@ -249,7 +249,32 @@ function build_reply_email(array $message, $replyText)
         . '<div style="font-family:' . $bf . ';font-size:15px;line-height:1.65;color:' . EMAIL_DARK . ';">' . $reply . '</div>'
         . $quoted;
 
-    return email_wrap('Re: your message to ' . SITE_NAME, $body, EMAIL_MUSTARD, EMAIL_RUST);
+    return email_wrap(reply_email_subject(), $body, EMAIL_MUSTARD, EMAIL_RUST);
+}
+
+/**
+ * Subject for admin replies. No "Re:": the customer never got an email from
+ * us to reply to, and a fake "Re:" is a common spam signal.
+ */
+function reply_email_subject()
+{
+    return SITE_NAME . ' replied to your message';
+}
+
+/** Plain-text twin of build_reply_email(), sent as the email's text part. */
+function build_reply_text(array $message, $replyText)
+{
+    $text = 'Hi ' . ($message['name'] ?: 'there') . ",\n\n" . trim($replyText);
+
+    if (!empty($message['message'])) {
+        $when = !empty($message['created_at'])
+            ? ' on ' . date('M j, Y', strtotime($message['created_at']))
+            : '';
+        $quoted = preg_replace('/^/m', '> ', trim($message['message']));
+        $text .= "\n\n\nYou wrote$when:\n$quoted";
+    }
+
+    return $text . "\n\n--\n" . SITE_NAME . "\n" . SITE_URL;
 }
 
 /**

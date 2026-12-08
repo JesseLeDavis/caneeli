@@ -49,9 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_verify()) {
             $sent = send_mail(
                 $msg['email'],
                 $msg['name'] ?? '',
-                'Re: your message to ' . SITE_NAME,
+                reply_email_subject(),
                 build_reply_email($msg, $reply),
-                '',
+                build_reply_text($msg, $reply),
                 null,
                 OWNER_EMAIL !== '' ? OWNER_EMAIL : null // replies go back to Annie
             );
