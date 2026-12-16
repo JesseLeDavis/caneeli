@@ -21,6 +21,7 @@ header('Link: </>; rel="alternate"; type="text/markdown"', false);
 
 include 'includes/db.php';
 require_once 'includes/product_card.php';
+require_once 'includes/series_drop.php';
 
 // Pieces you can buy right now: featured first, then the newest. Sold pieces
 // stay in the shop but don't take up this shelf.
@@ -91,6 +92,26 @@ if ($featured) {
 include 'includes/header.php';
 ?>
 
+<?php $dropState = series_state(); if ($dropState !== 'over'): ?>
+<!-- New series banner (includes/series_drop.php), in place of the hero until
+     the drop is over. main.js ticks the countdown and reloads at the release
+     time so it switches to "out now". -->
+<section class="hero home-hero series-banner<?php echo $dropState === 'live' ? ' is-live' : ''; ?>" id="new-series"
+         data-drop-release="<?php echo series_release_ts() * 1000; ?>">
+    <div class="container">
+        <div class="home-hero__copy">
+            <h1 class="large_title"><?php echo $dropState === 'live' ? 'Out now' : 'Dropping ' . htmlspecialchars(series_release_when()); ?></h1>
+            <?php if ($dropState === 'soon') render_series_clock(); ?>
+            <div class="button-container">
+                <a href="<?php echo SERIES_SHOP_URL; ?>" class="btn red-button">Shop the collection</a>
+                <a href="/pages/contact.php" class="btn">Commission a piece</a>
+            </div>
+        </div>
+        <img class="series-banner__art" src="/<?php echo SERIES_ART; ?>" alt="<?php echo htmlspecialchars(SERIES_NAME); ?>"
+             width="<?php echo SERIES_ART_SIZE[0]; ?>" height="<?php echo SERIES_ART_SIZE[1]; ?>" fetchpriority="high">
+    </div>
+</section>
+<?php else: ?>
 <!-- Hero -->
 <section class="hero home-hero">
     <div class="container">
@@ -113,6 +134,7 @@ include 'includes/header.php';
         </video>
     </div>
 </section>
+<?php endif; ?>
 
 <?php if (!empty($featured)): ?>
 <!-- Hot off the shelf -->

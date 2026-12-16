@@ -83,9 +83,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// New series countdown in the home hero. The page renders
-// the starting numbers server-side; this keeps them ticking and flips it to
-// "out now" at the release time.
+// New series banner on the home page. The page renders the starting numbers
+// server-side; this keeps them ticking and reloads once at the release time so
+// the banner flips to "out now".
 (function () {
     var nodes = document.querySelectorAll('[data-drop-release]');
     if (!nodes.length) return;

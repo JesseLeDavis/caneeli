@@ -2,41 +2,60 @@
 
 // ── New series release (includes/series_drop.php) ─────────────────────
 
-// Countdown inside the home hero (replaces the headline during the drop)
-.hero-drop {
-  &__kicker { font-size: 16px; font-weight: 700; color: $rust-dk; margin-bottom: 12px; }
-  &__tagline {
-    margin-top: 12px;
-    font-family: $font-heading;
-    font-weight: 700;
-    font-size: clamp(20px, 3.5vw, 28px);
-    color: $rust-dk;
+// Stands in for the home hero during a drop: the .home-hero layout mirrored,
+// with the series artwork on the left. The artwork's lettering is
+// black, so it needs a light background.
+.series-banner {
+  // The artwork is wide, so it gets a bigger share than the hero's fish.
+  .container {
+    @media (min-width: 768px)  { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    @media (min-width: 1100px) { gap: 64px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   }
-  &__clock {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    max-width: 460px;
-    margin-top: 28px;
+
+  // Tablets: the column is narrower than the hero's, so the headline is too.
+  .large_title {
+    @media (min-width: 768px) and (max-width: 1099px) { font-size: 5.6vw; }
   }
+
+  &__art {
+    display: block;
+    order: -1; // left of the headline; above it on phones
+    width: 100%;
+    height: auto;
+
+    @media (max-width: 767px) { max-width: 340px; margin: 12px auto 20px; }
+  }
+
+  .series-clock { margin-top: 24px; }
+}
+
+// Countdown boxes
+.series-clock {
+  display: flex;
+  gap: 12px;
+
   &__unit {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 14px 4px 12px;
+    width: 84px;
+    padding: 12px 4px 10px;
     border-radius: $radius;
     background: $blue-200;
-    box-shadow: 4px 4px 0 $rust;
-    &:nth-child(2) { box-shadow: 4px 4px 0 $blue-400; }
-    &:nth-child(3) { box-shadow: 4px 4px 0 $mustard; }
-    &:nth-child(4) { box-shadow: 4px 4px 0 $rust-dk; }
+    box-shadow: 4px 4px 0 $blue-400;
+
+    @media (max-width: 767px) { width: 72px; }
   }
+
   &__num {
     font-family: $font-heading;
     font-weight: 800;
-    font-size: clamp(28px, 7vw, 44px);
+    font-size: 30px;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+
+    @media (min-width: 768px) { font-size: 36px; }
   }
-  &__label { margin-top: 6px; font-size: 13px; font-weight: 600; color: $muted; }
+
+  &__label { margin-top: 6px; font-size: 13px; font-weight: 600; line-height: 1.2; color: $muted; }
 }
