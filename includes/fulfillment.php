@@ -87,7 +87,8 @@ function fulfillment_save_order(PDO $pdo, $session): ?int {
         ")->execute([
             $session->id,
             $session->payment_intent ?? null,
-            $session->customer_details->name ?? '',
+            // A free order has no card, so no billing name: use the shipping one.
+            $session->customer_details->name ?? $sd->name ?? '',
             $session->customer_details->email ?? '',
             $session->amount_total / 100,
             $shipping,

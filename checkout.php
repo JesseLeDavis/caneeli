@@ -69,27 +69,40 @@ foreach ($products as $product) {
     track_cart_event((int) $product['id'], 'checkout_start');
 }
 
-// Resolve active discount code (if any) and create a one-off Stripe coupon.
+// Discount code. Our side decides the amount, exactly as the cart showed it;
+// Stripe needs a one-time coupon only to take that amount off and show it on
+// its page. If it can't be applied, stop: never send someone on to pay more
+// than their cart said.
 $discounts_arg = [];
 $applied_code  = null;
 if (!empty($_SESSION['discount_code_id'])) {
     $stmt = getDB()->prepare("SELECT * FROM discount_codes WHERE id = ? AND active = 1");
     $stmt->execute([(int) $_SESSION['discount_code_id']]);
     $row = $stmt->fetch();
-    if ($row && ($row['max_uses'] === null || $row['times_used'] < $row['max_uses'])) {
+    if (!$row || ($row['max_uses'] !== null && $row['times_used'] >= $row['max_uses'])) {
+        unset($_SESSION['discount_code_id']);
+        $_SESSION['cart_flash'] = 'That discount code can no longer be used, so it was taken off. Have a look at your new total, then check out again.';
+        header('Location: /cart.php');
+        exit;
+    }
+
+    $subtotal_cents = array_sum(array_map(fn($li) => $li['price_data']['unit_amount'] * $li['quantity'], $line_items));
+    $discount_cents = discount_cents($row, $subtotal_cents);
+    $applied_code   = $row['code'];
+    if ($discount_cents > 0) {
         try {
-            $coupon_args = ['duration' => 'once', 'name' => 'Promo: ' . $row['code']];
-            if ($row['type'] === 'percent') {
-                $coupon_args['percent_off'] = (float) $row['value'];
-            } else {
-                $coupon_args['amount_off'] = (int) round($row['value'] * 100);
-                $coupon_args['currency']   = 'usd';
-            }
-            $coupon = \Stripe\Coupon::create($coupon_args);
+            $coupon = \Stripe\Coupon::create([
+                'duration'   => 'once',
+                'amount_off' => $discount_cents,
+                'currency'   => 'usd',
+                'name'       => mb_substr('Promo: ' . $row['code'], 0, 40), // Stripe's limit
+            ]);
             $discounts_arg = [['coupon' => $coupon->id]];
-            $applied_code  = $row['code'];
         } catch (\Stripe\Exception\ApiErrorException $e) {
-            // If the coupon can't be created, just proceed without the discount.
+            error_log('Stripe coupon error for ' . $row['code'] . ': ' . $e->getMessage());
+            $_SESSION['cart_flash'] = 'We couldn\'t apply your discount just now. You haven\'t been charged. Please try again in a minute.';
+            header('Location: /cart.php');
+            exit;
         }
     }
 }

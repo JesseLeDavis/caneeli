@@ -18,14 +18,23 @@ function discount_lookup(string $code): ?array {
     return $row;
 }
 
+/**
+ * What a code takes off, in cents. The one place this is worked out: the cart
+ * shows it and checkout.php hands Stripe the same number, so the two can't
+ * differ.
+ */
+function discount_cents(array $code, int $subtotalCents): int {
+    $off = $code['type'] === 'percent'
+        ? (int) round($subtotalCents * (float) $code['value'] / 100)
+        : (int) round((float) $code['value'] * 100);
+    $off = max(0, min($off, $subtotalCents));
+    // Stripe can't charge less than 50 cents, so a smaller total is free.
+    return $subtotalCents - $off < 50 ? $subtotalCents : $off;
+}
+
 /** Returns dollar amount to subtract from subtotal. */
 function discount_amount(array $code, float $subtotal): float {
-    if ($code['type'] === 'percent') {
-        $d = $subtotal * ((float) $code['value'] / 100);
-    } else {
-        $d = (float) $code['value'];
-    }
-    return min($d, $subtotal);
+    return discount_cents($code, (int) round($subtotal * 100)) / 100;
 }
 
 function discount_increment_usage(int $id): void {
