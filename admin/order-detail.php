@@ -2,6 +2,7 @@
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/order_emails.php';
 
 $pdo = getDB();
 
@@ -16,9 +17,9 @@ if (!$id) {
 $needsTracking = ($_GET['fulfill'] ?? '') === 'notracking';
 $balanceDue    = ($_GET['fulfill'] ?? '') === 'balancedue';
 
-// Flash messages from the balance actions (admin/order-balance.php).
-$balanceFlash = (string) ($_GET['balance'] ?? '');
-$balanceError = (string) ($_GET['balance_err'] ?? '');
+// Flash messages from admin/order-balance.php and admin/order-email.php.
+$balanceFlash = (string) ($_GET['balance'] ?? $_GET['email_msg'] ?? '');
+$balanceError = (string) ($_GET['balance_err'] ?? $_GET['email_err'] ?? '');
 
 $stmt = $pdo->prepare("SELECT * FROM orders WHERE id = ?");
 $stmt->execute([$id]);
@@ -83,6 +84,9 @@ if (!empty($order['customer_email'])) {
     $co->execute([$order['customer_email']]);
     $customerOrders = (int) $co->fetchColumn();
 }
+// Emails this order can send again, and a likely fix if the address is mistyped.
+$orderEmails = order_emails($order, $quoteRow);
+$emailFix    = email_typo_suggestion($order['customer_email']);
 $owes      = $order['balance_due'] !== null && (float) $order['balance_due'] > 0;
 $canShip   = $order['status'] !== 'fulfilled' && $order['status'] !== 'cancelled' && !$owes;
 
@@ -196,6 +200,37 @@ require __DIR__ . '/layout-top.php';
                     <a class="ui-customer__more" href="/admin/orders.php?q=<?php echo urlencode($order['customer_email']); ?>"><?php echo $customerOrders; ?> orders from this customer</a>
                 <?php elseif ($customerOrders === 1): ?>
                     <p class="ui-customer__more">First order</p>
+                <?php endif; ?>
+                <?php if ($emailFix): ?>
+                    <p class="insight-callout"><strong>This email looks mistyped.</strong> Did they mean <?php echo htmlspecialchars($emailFix); ?>?</p>
+                <?php endif; ?>
+                <details class="ui-disclose ui-disclose--stack"<?php echo $emailFix ? ' open' : ''; ?>>
+                    <summary>Change email address</summary>
+                    <form method="POST" action="/admin/order-email.php" data-once>
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="id" value="<?php echo (int) $order['id']; ?>">
+                        <label class="ui-label" for="order-email">Email address</label>
+                        <input type="email" id="order-email" name="email" required maxlength="255" autocomplete="off" autocapitalize="none" spellcheck="false" value="<?php echo htmlspecialchars($emailFix ?: $order['customer_email']); ?>">
+                        <?php foreach ($orderEmails as $key => $em): ?>
+                            <label class="ui-check"><input type="checkbox" name="send[]" value="<?php echo $key; ?>" checked> Send the <?php echo htmlspecialchars(lcfirst($em['label'])); ?> to this address</label>
+                        <?php endforeach; ?>
+                        <button type="submit" class="btn btn-primary">Save email address</button>
+                    </form>
+                </details>
+                <?php if ($orderEmails && !empty($order['customer_email'])): ?>
+                <details class="ui-disclose ui-disclose--stack">
+                    <summary>Send an email again</summary>
+                    <?php foreach ($orderEmails as $key => $em): ?>
+                    <form method="POST" action="/admin/order-email.php" class="ui-resend" data-once
+                          data-confirm="Send the <?php echo htmlspecialchars(lcfirst($em['label'])); ?> to <?php echo htmlspecialchars($order['customer_email']); ?>?">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="id" value="<?php echo (int) $order['id']; ?>">
+                        <input type="hidden" name="send[]" value="<?php echo $key; ?>">
+                        <span><strong><?php echo htmlspecialchars($em['label']); ?></strong><small><?php echo $em['sent_at'] ? 'Last sent ' . date('M j, g:ia', strtotime($em['sent_at'])) : 'Not sent yet'; ?></small></span>
+                        <button type="submit" class="btn btn-secondary btn-sm">Send again</button>
+                    </form>
+                    <?php endforeach; ?>
+                </details>
                 <?php endif; ?>
                 <?php if (!empty($order['shipping_address'])): ?>
                     <div class="ui-customer__ship">
@@ -385,6 +420,19 @@ require __DIR__ . '/layout-top.php';
         </div>
     </div>
 </div>
+
+<script>
+// Emails: ask before sending again, and never send twice on a double tap.
+document.querySelectorAll('form[data-once]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (f.dataset.confirm && !confirm(f.dataset.confirm)) return e.preventDefault();
+        f.querySelector('button[type=submit]').disabled = true;
+    });
+});
+window.addEventListener('pageshow', function (e) {
+    if (e.persisted) document.querySelectorAll('form[data-once] button').forEach(function (b) { b.disabled = false; });
+});
+</script>
 
 </body>
 </html>

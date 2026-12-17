@@ -2,6 +2,7 @@
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/order_emails.php';
 
 $pdo = getDB();
 
@@ -138,7 +139,7 @@ require __DIR__ . '/layout-top.php';
                 <?php echo admin_avatar($who); ?>
                 <span class="ui-row__main">
                     <strong><?php echo htmlspecialchars($who); ?></strong>
-                    <span><?php echo htmlspecialchars($o['customer_email']); ?></span>
+                    <span><?php echo htmlspecialchars($o['customer_email']); ?><?php if (email_typo_suggestion($o['customer_email'])): ?> <em class="ui-flag">Check email</em><?php endif; ?></span>
                 </span>
                 <span class="ui-row__meta">
                     <strong><?php echo !empty($o['is_preorder']) ? 'Pre-order' : 'Order'; ?> #<?php echo (int) $o['id']; ?></strong>
